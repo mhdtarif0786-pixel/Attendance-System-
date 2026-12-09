@@ -31,6 +31,7 @@ interface PortalDashboardData {
   };
   todayStatus: {
     id: string;
+    sessionId?: string | null;
     status: string;
     checkInTime: string | null;
     checkOutTime: string | null;
@@ -172,7 +173,7 @@ export function UserDashboardPage() {
     try {
       await apiRequest('/api/portal/attendance/check-out', {
         method: 'POST',
-        body: JSON.stringify({}),
+        body: JSON.stringify({ sessionId: data?.todayStatus?.sessionId ?? undefined }),
       });
       setFeedback({ type: 'ok', text: 'Checked out successfully. Working duration recorded.' });
       await loadDashboard();

@@ -231,6 +231,48 @@ describe('Full-Stack API, Database, Multi-Tenancy & Security Suite', () => {
       .send({ method: 'QR', qrToken: qrRes.body.token });
     expect(goodQr.status).toBe(201);
 
+    // Check-out without explicit sessionId falls back to open QR session check-in
+    const qrCheckOut = await request(app)
+      .post('/api/portal/attendance/check-out')
+      .set('Cookie', orgAUserCookies)
+      .set('X-CSRF-Token', orgAUserCsrf)
+      .send({});
+    expect(qrCheckOut.status).toBe(200);
+    expect(qrCheckOut.body.record.id).toBe(goodQr.body.record.id);
+
+    // Manual ABSENT marking should not fabricate a check-in timestamp
+    const absentMark = await request(app)
+      .post('/api/admin/attendance/manual')
+      .set('Cookie', orgAOwnerCookies)
+      .set('X-CSRF-Token', orgACsrf)
+      .send({
+        userId: orgAUserId,
+        date: '2026-12-02',
+        status: 'ABSENT',
+        reason: 'Unexcused absence verified',
+      });
+    expect(absentMark.status).toBe(201);
+    expect(absentMark.body.record.checkInTime).toBeNull();
+
+    // User submits and cancels a pending leave request
+    const leaveCreate = await request(app)
+      .post('/api/portal/leaves')
+      .set('Cookie', orgAUserCookies)
+      .set('X-CSRF-Token', orgAUserCsrf)
+      .send({
+        leaveType: 'CASUAL',
+        startDate: '2026-12-20',
+        endDate: '2026-12-20',
+        reason: 'Personal errand',
+      });
+    expect(leaveCreate.status).toBe(201);
+    const leaveCancel = await request(app)
+      .post(`/api/portal/leaves/${leaveCreate.body.leave.id}/cancel`)
+      .set('Cookie', orgAUserCookies)
+      .set('X-CSRF-Token', orgAUserCsrf);
+    expect(leaveCancel.status).toBe(200);
+    expect(leaveCancel.body.leave.status).toBe('CANCELLED');
+
     // Outside geofence rejected for Org A Owner checking into a new session
     const gpsSess = await request(app)
       .post('/api/admin/sessions')

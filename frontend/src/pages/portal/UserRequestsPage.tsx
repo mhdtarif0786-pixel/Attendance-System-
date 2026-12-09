@@ -69,6 +69,16 @@ export function UserRequestsPage() {
     }
   };
 
+  const cancelLeave = async (id: string) => {
+    try {
+      await apiRequest(`/api/portal/leaves/${id}/cancel`, { method: 'POST' });
+      setFeedback('Leave request cancelled.');
+      void loadAll();
+    } catch (err) {
+      setFeedback(err instanceof ApiError ? err.message : 'Unable to cancel leave');
+    }
+  };
+
   return (
     <UserLayout>
       <div className="space-y-6">
@@ -157,7 +167,18 @@ export function UserRequestsPage() {
                       </td>
                       <td className="px-4 py-2.5 tabular-nums">{l.totalDays}</td>
                       <td className="px-4 py-2.5">
-                        <Badge value={l.status} />
+                        <div className="flex items-center gap-2">
+                          <Badge value={l.status} />
+                          {l.status === 'PENDING' && (
+                            <button
+                              type="button"
+                              onClick={() => void cancelLeave(l.id)}
+                              className="text-[11px] font-medium text-rose-700 hover:underline"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))

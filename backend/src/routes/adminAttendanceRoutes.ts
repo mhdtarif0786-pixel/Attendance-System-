@@ -465,10 +465,18 @@ adminAttendanceRouter.post(
     }
 
     const sessionKey = body.sessionId ? `SESSION:${body.sessionId}` : `DAILY:${body.date}`;
-    const checkIn = body.checkInTime ? new Date(body.checkInTime) : new Date(`${body.date}T09:00:00Z`);
+    const isPresentLike =
+      body.status === AttendanceStatus.PRESENT ||
+      body.status === AttendanceStatus.LATE ||
+      body.status === AttendanceStatus.HALF_DAY;
+    const checkIn = body.checkInTime
+      ? new Date(body.checkInTime)
+      : isPresentLike
+        ? new Date(`${body.date}T09:00:00Z`)
+        : null;
     const checkOut = body.checkOutTime ? new Date(body.checkOutTime) : null;
     const duration =
-      checkOut && checkOut > checkIn
+      checkIn && checkOut && checkOut > checkIn
         ? Math.round((checkOut.getTime() - checkIn.getTime()) / 60_000)
         : null;
 

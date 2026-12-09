@@ -502,7 +502,7 @@ portalRouter.post(
     const today = formatDateInTimezone(now, org.timezone);
     const sessionKey = body.sessionId ? `SESSION:${body.sessionId}` : `DAILY:${today}`;
 
-    const record = await prisma.attendanceRecord.findUnique({
+    let record = await prisma.attendanceRecord.findUnique({
       where: {
         organizationId_userId_sessionKey: {
           organizationId: auth.organizationId,
@@ -511,6 +511,22 @@ portalRouter.post(
         },
       },
     });
+
+    if (!body.sessionId && (!record || record.checkOutTime)) {
+      const openSessionRecord = await prisma.attendanceRecord.findFirst({
+        where: {
+          organizationId: auth.organizationId,
+          userId: auth.userId,
+          date: today,
+          checkInTime: { not: null },
+          checkOutTime: null,
+        },
+        orderBy: { checkInTime: 'desc' },
+      });
+      if (openSessionRecord) {
+        record = openSessionRecord;
+      }
+    }
 
     if (!record || !record.checkInTime) {
       throw new AppError(400, 'NOT_CHECKED_IN', 'No active check-in found for today/this session');
@@ -727,6 +743,31 @@ portalRouter.post(
   }),
 );
 
+portalRouter.post(
+  '/leaves/:id/cancel',
+  asyncHandler(async (req, res) => {
+    const auth = req.auth!;
+    const prisma = getPrisma();
+    const leave = await prisma.leaveRequest.findFirst({
+      where: {
+        id: String(req.params.id),
+        organizationId: auth.organizationId,
+        userId: auth.userId,
+      },
+    });
+    if (!leave) throw new AppError(404, 'NOT_FOUND', 'Leave request not found');
+    if (leave.status !== RequestStatus.PENDING) {
+      throw new AppError(400, 'CANNOT_CANCEL', 'Only pending leave requests can be cancelled');
+    }
+    const updated = await prisma.leaveRequest.update({
+      where: { id: leave.id },
+      data: { status: RequestStatus.CANCELLED },
+    });
+    await invalidateOrgDashboardCache(auth.organizationId);
+    res.json({ leave: updated });
+  }),
+);
+
 // Notifications
 portalRouter.get(
   '/notifications',
@@ -926,21 +967,35 @@ portalRouter.post(
     if (!cls) throw new AppError(404, 'CLASS_NOT_FOUND', 'Class not found in your organization');
 
     const result = await prisma.$transaction(async (tx) => {
-      const session = await tx.attendanceSession.create({
-        data: {
+      const existingSession = await tx.attendanceSession.findFirst({
+        where: {
           organizationId: auth.organizationId,
-          title: body.title,
           sessionType: SessionType.CLASS,
           date: body.date,
           classId: body.classId,
           sectionId: body.sectionId ?? null,
           subjectId: body.subjectId ?? null,
-          qrSecret: crypto.randomBytes(24).toString('hex'),
-          qrEnabled: true,
-          createdById: auth.userId,
-          startsAt: new Date(),
+          status: SessionStatus.OPEN,
         },
       });
+
+      const session =
+        existingSession ??
+        (await tx.attendanceSession.create({
+          data: {
+            organizationId: auth.organizationId,
+            title: body.title,
+            sessionType: SessionType.CLASS,
+            date: body.date,
+            classId: body.classId,
+            sectionId: body.sectionId ?? null,
+            subjectId: body.subjectId ?? null,
+            qrSecret: crypto.randomBytes(24).toString('hex'),
+            qrEnabled: true,
+            createdById: auth.userId,
+            startsAt: new Date(),
+          },
+        }));
 
       const sessionKey = `SESSION:${session.id}`;
       let markedCount = 0;

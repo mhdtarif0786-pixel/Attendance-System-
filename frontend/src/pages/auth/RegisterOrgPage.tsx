@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,14 +31,30 @@ export function RegisterOrgPage() {
   const { refreshAuth } = useAuth();
   const [serverError, setServerError] = useState('');
 
+  const [slugTouched, setSlugTouched] = useState(false);
+
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { type: 'COMPANY', timezone: 'UTC' },
   });
+
+  const orgNameValue = watch('organizationName');
+  useEffect(() => {
+    if (slugTouched || !orgNameValue) return;
+    const generated = orgNameValue
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 50);
+    setValue('slug', generated, { shouldValidate: generated.length >= 2 });
+  }, [orgNameValue, slugTouched, setValue]);
 
   const onSubmit = async (values: FormValues) => {
     setServerError('');
@@ -82,7 +98,9 @@ export function RegisterOrgPage() {
             label="Workspace Slug"
             placeholder="acme-corp"
             error={errors.slug?.message}
-            {...register('slug')}
+            {...register('slug', {
+              onChange: () => setSlugTouched(true),
+            })}
           />
           <Select label="Organization Type" error={errors.type?.message} {...register('type')}>
             <option value="COMPANY">Company / Corporate</option>

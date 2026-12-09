@@ -44,3 +44,15 @@
 6. **PGlite WASM Abort Inside Vitest Module Runner**:
    - *Cause*: PGlite Emscripten WASM aborted when initialized inside Vitest's `vite-node` runner.
    - *Fix*: Added `tests/pgTestServer.mjs` + `tests/globalSetup.ts` so Vitest spawns an isolated native Node PostgreSQL instance over TCP, mirroring production database connectivity.
+7. **Prisma Interactive Transaction Timeout During Org Registration**:
+   - *Cause*: Provisioning 27 permissions + 10 roles + role-permission mappings exceeded Prisma's default 5s interactive transaction limit under load.
+   - *Fix*: Moved `ensureSystemPermissions()` outside the transaction and increased transaction timeout to 20s in `backend/src/services/orgBootstrapService.ts`.
+8. **QR-Session Check-Out Fallback Failure**:
+   - *Cause*: Clicking Check-Out from the User Dashboard after a QR-session check-in sent an empty body and hit `DAILY:${today}` (which either did not exist or was already checked out), returning `400`/`409`.
+   - *Fix*: Updated `POST /api/portal/attendance/check-out` (`backend/src/routes/portalRoutes.ts`) to fall back to today's open (`checkOutTime: null`) session record and passed `sessionId` from `UserDashboardPage.tsx`.
+9. **Manual `ABSENT` Marking Fabricated `checkInTime`**:
+   - *Cause*: `POST /api/admin/attendance/manual` defaulted `checkInTime` to `09:00:00Z` even for `ABSENT`/`ON_LEAVE`/`EXCUSED`.
+   - *Fix*: Only default `checkInTime` for `PRESENT`, `LATE`, and `HALF_DAY` unless explicitly supplied (`backend/src/routes/adminAttendanceRoutes.ts`).
+10. **Duplicate Class Sessions & Pending Leave Cancellation**:
+    - *Fix*: Reused existing `OPEN` class session on the same date in `POST /api/portal/academics/mark-class`, added `POST /api/portal/leaves/:id/cancel` + UI Cancel action, and added auto-slug generation in `RegisterOrgPage.tsx`.
+
