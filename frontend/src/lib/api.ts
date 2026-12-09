@@ -21,6 +21,17 @@ function getCookie(name: string): string {
   return match ? decodeURIComponent(match[2]) : '';
 }
 
+const API_BASE_URL = (
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_URL ?? ''
+).replace(/\/$/, '');
+
+export function resolveApiUrl(path: string): string {
+  if (!API_BASE_URL || /^https?:\/\//i.test(path)) {
+    return path;
+  }
+  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit & { rawResponse?: boolean } = {},
@@ -40,7 +51,7 @@ export async function apiRequest<T>(
     }
   }
 
-  const response = await fetch(path, {
+  const response = await fetch(resolveApiUrl(path), {
     ...options,
     headers,
     credentials: 'include',

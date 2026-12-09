@@ -1,0 +1,18 @@
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+# After deploying the backend (Render / Railway / VPS), uncomment below and replace with your live backend URL
+# so /api/* requests stay same-origin (recommended for HttpOnly session & CSRF cookies):
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://your-backend-api.onrender.com/api/:splat"
+#   status = 200
+#   force = true
+
+# SPA fallback so refreshing /auth/login, /admin/*, or /portal/* never returns 404
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
