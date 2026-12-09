@@ -1,0 +1,201 @@
+export const PERMISSIONS = {
+  ORG_MANAGE: 'org:manage',
+  ORG_SETTINGS_MANAGE: 'org:settings:manage',
+  USERS_READ: 'users:read',
+  USERS_CREATE: 'users:create',
+  USERS_UPDATE: 'users:update',
+  USERS_IMPORT_EXPORT: 'users:import_export',
+  ROLES_MANAGE: 'roles:manage',
+  INVITATIONS_MANAGE: 'invitations:manage',
+  ATTENDANCE_READ_ALL: 'attendance:read:all',
+  ATTENDANCE_READ_SCOPE: 'attendance:read:scope',
+  ATTENDANCE_READ_OWN: 'attendance:read:own',
+  ATTENDANCE_MARK_OWN: 'attendance:mark:own',
+  ATTENDANCE_MARK_SCOPE: 'attendance:mark:scope',
+  ATTENDANCE_MARK_ALL: 'attendance:mark:all',
+  ATTENDANCE_EDIT_VERIFIED: 'attendance:edit:verified',
+  CORRECTIONS_SUBMIT: 'corrections:submit',
+  CORRECTIONS_REVIEW_SCOPE: 'corrections:review:scope',
+  CORRECTIONS_REVIEW_ALL: 'corrections:review:all',
+  LEAVE_APPLY: 'leave:apply',
+  LEAVE_APPROVE_SCOPE: 'leave:approve:scope',
+  LEAVE_APPROVE_ALL: 'leave:approve:all',
+  HOLIDAYS_MANAGE: 'holidays:manage',
+  REPORTS_VIEW_ALL: 'reports:view:all',
+  REPORTS_VIEW_SCOPE: 'reports:view:scope',
+  AUDIT_LOGS_READ: 'audit:read',
+  SESSIONS_MANAGE: 'sessions:manage',
+  ANNOUNCEMENTS_SEND: 'announcements:send',
+} as const;
+
+export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+export interface SystemRoleDefinition {
+  code: string;
+  name: string;
+  description: string;
+  isAdminPortalRole: boolean;
+  permissions: PermissionCode[];
+}
+
+const ALL_PERMISSIONS = Object.values(PERMISSIONS) as PermissionCode[];
+
+export const SYSTEM_ROLES: SystemRoleDefinition[] = [
+  {
+    code: 'ORG_OWNER',
+    name: 'Organization Owner',
+    description: 'Full unrestricted administrative control over the organization',
+    isAdminPortalRole: true,
+    permissions: ALL_PERMISSIONS,
+  },
+  {
+    code: 'SUPER_ADMIN',
+    name: 'Super Administrator',
+    description: 'Full administrative access across users, attendance, and settings',
+    isAdminPortalRole: true,
+    permissions: ALL_PERMISSIONS,
+  },
+  {
+    code: 'ORG_ADMIN',
+    name: 'Organization Administrator',
+    description: 'Manages users, departments, attendance, leaves, and reports',
+    isAdminPortalRole: true,
+    permissions: ALL_PERMISSIONS.filter((p) => p !== PERMISSIONS.ROLES_MANAGE),
+  },
+  {
+    code: 'HR_MANAGER',
+    name: 'HR Manager',
+    description: 'Manages company employees, shifts, leaves, corrections, and attendance reports',
+    isAdminPortalRole: true,
+    permissions: [
+      PERMISSIONS.USERS_READ,
+      PERMISSIONS.USERS_CREATE,
+      PERMISSIONS.USERS_UPDATE,
+      PERMISSIONS.USERS_IMPORT_EXPORT,
+      PERMISSIONS.INVITATIONS_MANAGE,
+      PERMISSIONS.ATTENDANCE_READ_ALL,
+      PERMISSIONS.ATTENDANCE_READ_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_ALL,
+      PERMISSIONS.ATTENDANCE_EDIT_VERIFIED,
+      PERMISSIONS.CORRECTIONS_SUBMIT,
+      PERMISSIONS.CORRECTIONS_REVIEW_ALL,
+      PERMISSIONS.LEAVE_APPLY,
+      PERMISSIONS.LEAVE_APPROVE_ALL,
+      PERMISSIONS.HOLIDAYS_MANAGE,
+      PERMISSIONS.REPORTS_VIEW_ALL,
+      PERMISSIONS.SESSIONS_MANAGE,
+      PERMISSIONS.ANNOUNCEMENTS_SEND,
+      PERMISSIONS.AUDIT_LOGS_READ,
+    ],
+  },
+  {
+    code: 'PRINCIPAL',
+    name: 'Principal / Academic Administrator',
+    description: 'Manages school/college academic structure, faculty, students, and attendance',
+    isAdminPortalRole: true,
+    permissions: [
+      PERMISSIONS.ORG_MANAGE,
+      PERMISSIONS.ORG_SETTINGS_MANAGE,
+      PERMISSIONS.USERS_READ,
+      PERMISSIONS.USERS_CREATE,
+      PERMISSIONS.USERS_UPDATE,
+      PERMISSIONS.USERS_IMPORT_EXPORT,
+      PERMISSIONS.INVITATIONS_MANAGE,
+      PERMISSIONS.ATTENDANCE_READ_ALL,
+      PERMISSIONS.ATTENDANCE_READ_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_ALL,
+      PERMISSIONS.ATTENDANCE_EDIT_VERIFIED,
+      PERMISSIONS.CORRECTIONS_SUBMIT,
+      PERMISSIONS.CORRECTIONS_REVIEW_ALL,
+      PERMISSIONS.LEAVE_APPLY,
+      PERMISSIONS.LEAVE_APPROVE_ALL,
+      PERMISSIONS.HOLIDAYS_MANAGE,
+      PERMISSIONS.REPORTS_VIEW_ALL,
+      PERMISSIONS.SESSIONS_MANAGE,
+      PERMISSIONS.ANNOUNCEMENTS_SEND,
+      PERMISSIONS.AUDIT_LOGS_READ,
+    ],
+  },
+  {
+    code: 'DEPT_MANAGER',
+    name: 'Department / Branch Manager',
+    description: 'Manages attendance, corrections, and leave approvals within assigned scope',
+    isAdminPortalRole: true,
+    permissions: [
+      PERMISSIONS.USERS_READ,
+      PERMISSIONS.ATTENDANCE_READ_SCOPE,
+      PERMISSIONS.ATTENDANCE_READ_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_SCOPE,
+      PERMISSIONS.CORRECTIONS_SUBMIT,
+      PERMISSIONS.CORRECTIONS_REVIEW_SCOPE,
+      PERMISSIONS.LEAVE_APPLY,
+      PERMISSIONS.LEAVE_APPROVE_SCOPE,
+      PERMISSIONS.REPORTS_VIEW_SCOPE,
+      PERMISSIONS.SESSIONS_MANAGE,
+    ],
+  },
+  {
+    code: 'TEACHER',
+    name: 'Teacher / Attendance Manager',
+    description: 'Marks and reviews attendance for assigned classes, sections, and subjects',
+    isAdminPortalRole: true,
+    permissions: [
+      PERMISSIONS.USERS_READ,
+      PERMISSIONS.ATTENDANCE_READ_SCOPE,
+      PERMISSIONS.ATTENDANCE_READ_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_SCOPE,
+      PERMISSIONS.CORRECTIONS_SUBMIT,
+      PERMISSIONS.CORRECTIONS_REVIEW_SCOPE,
+      PERMISSIONS.LEAVE_APPLY,
+      PERMISSIONS.LEAVE_APPROVE_SCOPE,
+      PERMISSIONS.REPORTS_VIEW_SCOPE,
+      PERMISSIONS.SESSIONS_MANAGE,
+    ],
+  },
+  {
+    code: 'EMPLOYEE',
+    name: 'Employee',
+    description: 'Standard company employee with self check-in/out, leave, and correction requests',
+    isAdminPortalRole: false,
+    permissions: [
+      PERMISSIONS.ATTENDANCE_READ_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_OWN,
+      PERMISSIONS.CORRECTIONS_SUBMIT,
+      PERMISSIONS.LEAVE_APPLY,
+    ],
+  },
+  {
+    code: 'STUDENT',
+    name: 'Student',
+    description: 'Student with self attendance check-in, class/subject views, and leave requests',
+    isAdminPortalRole: false,
+    permissions: [
+      PERMISSIONS.ATTENDANCE_READ_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_OWN,
+      PERMISSIONS.CORRECTIONS_SUBMIT,
+      PERMISSIONS.LEAVE_APPLY,
+    ],
+  },
+  {
+    code: 'STAFF',
+    name: 'Staff',
+    description: 'Institutional staff member with self attendance and leave requests',
+    isAdminPortalRole: false,
+    permissions: [
+      PERMISSIONS.ATTENDANCE_READ_OWN,
+      PERMISSIONS.ATTENDANCE_MARK_OWN,
+      PERMISSIONS.CORRECTIONS_SUBMIT,
+      PERMISSIONS.LEAVE_APPLY,
+    ],
+  },
+];
+
+export const ADMIN_PORTAL_ROLES = new Set(
+  SYSTEM_ROLES.filter((r) => r.isAdminPortalRole).map((r) => r.code),
+);
+
+export const SELF_REGISTRATION_ALLOWED_ROLES = new Set(['STUDENT', 'EMPLOYEE', 'STAFF']);

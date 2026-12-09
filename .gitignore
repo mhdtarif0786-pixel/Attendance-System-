@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & local secrets (NEVER commit .env)
+.env
+.env.local
+.env.*.local
+
+# Embedded PostgreSQL local data
+.pglite-data/
+backend/.pglite-data/
+
+# Test & coverage artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
